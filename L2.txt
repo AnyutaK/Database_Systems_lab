@@ -1,0 +1,148 @@
+1. Create Employee table with following constraints:
+• Make EmpNo as Primary key.
+• Do not allow EmpName, Gender, Salary and Address to have null values.
+• Allow Gender to have one of the two values: ‘M’, ‘F’.
+
+create table Employee (EmpNo number(5) primary key, EmpName varchar(20) not null, Gender char(2) not null, Salary number(10) not null, Address varchar(50) not null, DNo number(5) not null);
+
+alter table Employee add constraint chk_M_F check(Gender in ('M','F'));
+
+2. Create Department table with following:
+• Make DeptNo as Primary key
+• Make DeptName as candidate key
+
+create table Department(DeptNo number(10) primary key,DeptName varchar(20) not null unique, Location varchar(20));
+
+3. Make DNo of Employee as foreign key which refers to DeptNo of Department.
+
+alter table Employee add constraint fk_dno_deptno foreign key(DNo) references Department(DeptNo);
+
+4. Insert few tuples into Employee and Department which satisfies the above
+constraints.
+
+insert into Department(DeptNo, DeptName, Location) values (1, 'IT', 'Pat');
+insert into Department(DeptNo, DeptName, Location) values (2, 'AI/ML', 'Del');
+insert into Department(DeptNo, DeptName, Location) values (3, 'Data-Analytics', 'Bom');
+insert into Employee (EmpNo,EmpName,Gender,Salary,Address,DNo) values (1,'Dev','M',5000000,'Pat',1);
+insert into Employee (EmpNo,EmpName,Gender,Salary,Address,DNo) values (2,'Krish','M',5200000,'Del',2);
+insert into Employee (EmpNo,EmpName,Gender,Salary,Address,DNo) values (3,'Rutuj','M',4200000,'Del',3);
+
+5.Try to insert few tuples into Employee and Department which violates some of the
+above constraints.
+
+insert into Employee (EmpNo,EmpName,Gender,Salary,Address,DNo) values (2,'Gunjan','M',3800000,'Bom',3);
+
+6. Try to modify/delete a tuple which violates a constraint.
+
+ insert into Employee (EmpNo,EmpName,Gender,Salary,Address,DNo) values (4,'Gunjan','M',3800000,'Bom',3);
+
+
+7. Modify the foreign key constraint of Employee table such that whenever a
+department tuple is deleted, the employees belonging to that department will also be
+deleted.
+
+alter table Employee drop constraint fk_dno_deptno;
+
+
+SQL> alter table Employee add constraint fk_emp_dept foreign key(DNo) references Department(DeptNo) on Delete Cascade;
+
+8. Create a named constraint to set the default salary to 10000 and test the constraint by inserting new records.
+
+alter table Employee modify Salary Default 10000;
+9-16
+
+select name,dept_name from student;
+
+SQL> select * from instructor where dept_name=' Comp. Sci.';
+
+SQL> select * from course where dept_name = 'Comp. Sci.' and credits = 3;
+
+SQL> select * from takes where id='12345';
+
+
+select * from instructor where salary between 40000 and 90000
+
+
+
+SQL> select * from instructor where salary>40000 and salary<90000;
+.
+
+SQL> select * from instructor not teaches;
+select * from instructor not teaches
+                         *
+
+
+SQL> select ID from instructor where ID not in (teaches);
+select ID from instructor where ID not in (teaches)
+
+
+SQL> select ID from instructor where ID not in "teaches";
+select ID from instructor where ID not in "teaches"
+
+
+
+SQL> select ID from  instructor where ID not in(select ID from teaches);
+
+
+
+SQL> SELECT s.name, c.title, tk.year
+  2  FROM student s
+  3  JOIN takes tk ON s.ID = tk.ID
+  4  JOIN section sec ON tk.course_id = sec.course_id
+  5                  AND tk.sec_id = sec.sec_id
+  6                  AND tk.semester = sec.semester
+  7                  AND tk.year = sec.year
+  8  JOIN course c ON sec.course_id = c.course_id
+  9  WHERE sec.room_number = '330';
+
+
+SQL> SELECT s.name, tk.course_id, c.title AS "c-name"
+  2  FROM student s
+  3  JOIN takes tk ON s.ID = tk.ID
+  4  JOIN course c ON tk.course_id = c.course_id
+  5  WHERE tk.year = 2015;
+17-25
+SELECT name, salary AS "inst-salary"
+FROM instructor
+WHERE salary > ANY (
+    SELECT salary 
+    FROM instructor 
+    WHERE dept_name = 'Comp.Sci.'
+);
+SELECT name
+FROM instructor
+WHERE dept_name LIKE '%ch%';
+
+SELECT name, LENGTH(name) 
+FROM student;
+
+SELECT dept_name, SUBSTRING(dept_name, 3, 3)
+FROM department;
+
+SELECT UPPER(name)
+FROM instructor;
+
+SELECT name, NVL(commission, 0)
+FROM instructor;
+
+SELECT salary, ROUND(salary / 3.0, -2)
+FROM instructor;
+
+ALTER TABLE Employee ADD DOB DATE;
+
+UPDATE Employee SET DOB = '1995-08-15' WHERE EmpNo = 1; 
+UPDATE Employee SET DOB = '1992-12-01' WHERE EmpNo = 2; 
+UPDATE Employee SET DOB = '1998-03-22' WHERE EmpNo = 3; 
+
+SELECT 
+    TO_CHAR(DOB, 'DD-MON-YYYY') AS Format1,
+    TO_CHAR(DOB, 'DD-MON-YY')   AS Format2,
+    TO_CHAR(DOB, 'DD-MM-YY')    AS Format3
+FROM Employee;
+
+SELECT 
+    name,
+    TO_CHAR(DOB, 'YEAR') AS "YEAR",     
+    TO_CHAR(DOB, 'Year') AS "Year",     
+    TO_CHAR(DOB, 'year') AS "year"     
+FROM Employee;

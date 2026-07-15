@@ -1,0 +1,191 @@
+SQL> explain plan
+  2  for
+  3  select count(*) from student;
+
+Explained.
+
+SQL> select * from table(dbms_xplan.display);
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------
+Plan hash value: 1276661876
+
+-------------------------------------------------------------------------------
+| Id  | Operation             | Name          | Rows  | Cost (%CPU)| Time     |
+-------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT      |               |     1 |     2   (0)| 00:00:01 |
+|   1 |  SORT AGGREGATE       |               |     1 |            |          |
+|   2 |   INDEX FAST FULL SCAN| SYS_C00222502 |    13 |     2   (0)| 00:00:01 |
+-------------------------------------------------------------------------------
+
+Note
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------
+-----
+   - dynamic statistics used: dynamic sampling (level=2)
+
+13 rows selected
+_______________________________________________________________________________________________________________
+________________________________________________________________________________________________________________
+Implement the following Queries on UNIVERSITY Database. 
+
+ 
+1. Find the number of students in each course.  
+
+SELECT COURSE_ID, COUNT(ID) AS NUM_STUDENTS
+FROM TAKES
+GROUP BY COURSE_ID;
+
+2. Find those departments where the average number of students are greater than 10. 
+
+SELECT DEPT_NAME
+FROM STUDENT
+GROUP BY DEPT_NAME
+HAVING COUNT(ID) > 10;
+ 
+3. Find the total number of courses in each department.  
+
+SELECT DEPT_NAME, COUNT(COURSE_ID) AS TOTAL_COURSES
+FROM COURSE
+GROUP BY DEPT_NAME;
+
+4. Find the names and average salaries of all departments whose average salary is greater than 42000.  
+
+SELECT D.DEPT_NAME, AVG(I.SALARY) AS AVG_SALARY
+FROM DEPARTMENT D
+JOIN INSTRUCTOR I ON D.DEPT_NAME = I.DEPT_NAME
+GROUP BY D.DEPT_NAME
+HAVING AVG(I.SALARY) > 42000;
+
+5. Find the enrolment of each section that was offered in Spring 2009.  
+
+SELECT COURSE_ID, SEC_ID, COUNT(ID) AS ENROLMENT
+FROM TAKES
+WHERE SEMESTER = 'Spring' AND YEAR = 2009
+GROUP BY COURSE_ID, SEC_ID;
+
+6. List all the courses with prerequisite courses, then display course id in increasing order.  
+
+SELECT COURSE_ID 
+FROM PREREQ
+ORDER BY COURSE_ID ASC;
+
+7. Display the details of instructors sorting the salary in decreasing order.   
+
+SELECT * 
+FROM INSTRUCTOR
+ORDER BY SALARY DESC;
+
+8. Find the maximum total salary across the departments.  
+
+SELECT MAX(TOTAL_SAL)
+FROM(
+SELECT SUM(SALARY) AS TOTAL_SAL
+FROM INSTRUCTOR
+GROUP BY DEPT_NAME
+) department_totals;
+
+9. Find the average instructors’ salaries of those departments where the average salary is greater than 42000.  
+
+SELECT AVG_SALARY
+FROM(
+SELECT AVG(SALARY) AS AVG_SALARY
+FROM INSTRUCTOR
+GROUP BY DEPT_NAME)
+DEPT_AVG
+WHERE AVG_SALARY>42000;
+
+10. Find the sections that had the maximum enrolment in Spring 2010  
+
+SELECT COURSE_ID,SEC_ID
+FROM (
+SELECT COURSE_ID,SEC_ID,COUNT(ID) AS ENROLMENT
+FROM TAKES
+WHERE SEMESTER ='Spring' AND YEAR=2010
+GROUP BY COURSE_ID,SEC_ID) SECTION_ENROLMENT
+WHERE ENROLMENT= ( 
+SELECT MAX(ENROLMENT)
+FROM(
+SELECT COUNT(ID) AS ENROLMENT
+FROM TAKES
+WHERE SEMESTER ='Spring' AND YEAR=2010
+GROUP BY COURSE_ID,SEC_ID) MAX_ENROL_TABLE );
+
+11. Find the names of all instructors who teach all students that belong to ‘CSE’ department.  
+
+SELECT NAME
+FROM INSTRUCTOR I
+WHERE NOT EXISTS (
+SELECT *
+FROM STUDENT S
+WHERE S.DEPT_NAME = 'Comp. Sci.' AND NOT EXISTS (
+SELECT *
+FROM TAKES T
+WHERE T.ID = S.ID AND EXISTS (
+SELECT *
+FROM TEACHES TCH
+WHERE TCH.ID = I.ID 
+AND TCH.COURSE_ID = T.COURSE_ID
+AND TCH.SEC_ID = T.SEC_ID
+AND TCH.SEMESTER = T.SEMESTER 
+AND TCH.YEAR = T.YEAR) )
+);
+
+12. Find the average salary of those department where the average salary is greater than 50000 and total 
+number of instructors in the department are more than 5.  
+
+SELECT AVG_SALARY
+FROM (
+    SELECT AVG(SALARY) AS AVG_SALARY, COUNT(ID) AS INSTR_COUNT
+    FROM INSTRUCTOR
+    GROUP BY DEPT_NAME
+) DEPT_STATS
+WHERE AVG_SALARY > 50000 AND INSTR_COUNT > 5;
+
+13. Find all departments with the maximum budget.  
+
+WITH max_budget AS (
+    SELECT MAX(BUDGET) AS max_b
+    FROM DEPARTMENT
+)
+SELECT DEPT_NAME
+FROM DEPARTMENT, max_budget
+WHERE BUDGET = max_b;
+
+14. Find all departments where the total salary is greater than the average of the total salary at all departments.
+
+WITH dept_tot_sal AS (
+    SELECT DEPT_NAME, SUM(SALARY) AS total_sal
+    FROM INSTRUCTOR
+    GROUP BY DEPT_NAME
+)
+SELECT DEPT_NAME
+FROM dept_tot_sal
+WHERE total_sal > (SELECT AVG(total_sal) FROM dept_tot_sal);
+  
+15. Transfer all the students from CSE department to IT department.  
+
+SAVEPOINT STU_TRANSFER;
+
+INSERT INTO DEPARTMENT (DEPT_NAME, BUILDING, BUDGET)
+VALUES ('IT', 'Packard', 100000);
+UPDATE STUDENT
+SET DEPT_NAME = 'IT'
+WHERE DEPT_NAME = 'Comp. Sci.';
+ROLLBACK TO STU_TRANSFER;
+COMMIT;
+
+16. Increase salaries of instructors whose salary is over $100,000 by 3%, and all  others receive a 5% raise 
+
+SAVEPOINT sal_raise;
+
+UPDATE INSTRUCTOR
+SET SALARY = SALARY * 1.03
+WHERE SALARY > 100000;
+
+UPDATE INSTRUCTOR
+SET SALARY = SALARY * 1.05
+WHERE SALARY <= 100000;
+
+ROLLBACK TO sal_raise;
